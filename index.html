@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desha Kaala Sankalpa</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0d1117; color: #c9d1d9; margin: 0; padding: 2rem; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #58a6ff; text-align: center; border-bottom: 1px solid #30363d; padding-bottom: 1rem; }
+        .card { background-color: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; }
+        input[type="number"], input[type="text"] { width: 100%; padding: 10px; margin: 8px 0 20px 0; background-color: #0d1117; border: 1px solid #30363d; color: #fff; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #238636; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; width: 100%; font-size: 16px; font-weight: bold; }
+        button:hover { background-color: #2ea043; }
+        .grid-input { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+        .data-row { display: flex; justify-content: space-between; border-bottom: 1px solid #30363d; padding: 8px 0; }
+        .label { color: #8b949e; }
+        .value { font-weight: bold; color: #e6edf3; }
+        .highlight { color: #f2cc60; }
+        .error-text { color: #ff7b72; font-size: 0.9em; margin-bottom: 10px; display: none; text-align: right; }
+        .timestamp { color: #8b949e; font-size: 0.8em; text-align: right; margin-top: 10px; }
+        
+        /* Hierarchy Tree CSS */
+        .hierarchy ul { list-style-type: none; padding-left: 25px; border-left: 1px dashed #30363d; margin: 8px 0; }
+        .hierarchy li { position: relative; padding: 8px 0 8px 15px; color: #c9d1d9; }
+        .hierarchy li::before { content: ''; position: absolute; left: 0; top: 18px; width: 12px; border-top: 1px dashed #30363d; }
+        .h-node { color: #58a6ff; font-weight: bold; }
+        .h-val { color: #e6edf3; font-weight: bold; margin-left: 5px; }
+        .h-sub { color: #8b949e; font-size: 0.9em; margin-left: 5px; font-style: italic; }
+        
+        #results-container { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sankalpa Totality Engine</h1>
+        
+        <div class="card">
+            <form id="sankalpa-form">
+                <div class="grid-input">
+                    <div>
+                        <label>Gregorian Year (Kaala):</label>
+                        <input type="number" id="input-year" value="2026" required>
+                    </div>
+                    <div>
+                        <label>Current Location (Desha):</label>
+                        <input type="text" id="input-loc" value="Ypsilanti, MI" required>
+                    </div>
+                </div>
+                <button type="submit" id="submit-btn">Initialize Cosmic Coordinates</button>
+            </form>
+        </div>
+
+        <div id="results-container">
+            <div class="grid-cards">
+                <!-- Macro Time -->
+                <div class="card">
+                    <h3 style="color: #a371f7; margin-top: 0;">Macro-Kaala (Epoch)</h3>
+                    <div class="data-row"><span class="label">Brahma Year</span><span class="value" id="res-b-year"></span></div>
+                    <div class="data-row"><span class="label">Brahma Month</span><span class="value" id="res-b-month"></span></div>
+                    <div class="data-row"><span class="label">Brahma Day</span><span class="value" id="res-b-day"></span></div>
+                    <div class="data-row"><span class="label">Kalpa</span><span class="value" id="res-kalpa"></span></div>
+                    <div class="data-row"><span class="label">Manvantara</span><span class="value" id="res-manvantara"></span></div>
+                    <div class="data-row"><span class="label">Maha Yuga</span><span class="value" id="res-mahayuga"></span></div>
+                    <div class="data-row"><span class="label">Current Age</span><span class="value highlight" id="res-age"></span></div>
+                    <div class="data-row" style="margin-top: 8px;"><span class="label" style="font-size: 0.9em;">Elapsed (Current Kalpa)</span><span class="value" style="font-size: 0.9em;" id="res-elapsed-kalpa"></span></div>
+                    <div class="data-row"><span class="label" style="font-size: 0.9em;">Elapsed (Brahma's Life)</span><span class="value" style="font-size: 0.9em;" id="res-elapsed-total"></span></div>
+                </div>
+
+                <!-- Micro Time -->
+                <div class="card">
+                    <h3 style="color: #d2a8ff; margin-top: 0;">Micro-Kaala (Real-Time)</h3>
+                    <div class="data-row"><span class="label">Ayana</span><span class="value highlight" id="res-ayana"></span></div>
+                    <div class="data-row"><span class="label">Paksha</span><span class="value" id="res-paksha"></span></div>
+                    <div class="data-row"><span class="label">Tithi</span><span class="value highlight" id="res-tithi"></span></div>
+                    <div class="data-row"><span class="label">Nakshatra</span><span class="value highlight" id="res-nakshatra"></span></div>
+                    <div class="timestamp" id="res-timestamp"></div>
+                </div>
+                
+                <!-- Space -->
+                <div class="card">
+                    <h3 style="color: #3fb950; margin-top: 0;">Desha (Space)</h3>
+                    <span class="error-text" id="loc-error">⚠️ Location unrecognized. Using fallback.</span>
+                    <div class="data-row"><span class="label">Super-Continent</span><span class="value" id="res-dweepa"></span></div>
+                    <div class="data-row"><span class="label">Region</span><span class="value" id="res-varsha"></span></div>
+                    <div class="data-row"><span class="label">Location Name</span><span class="value highlight" id="res-display"></span></div>
+                    <div class="data-row"><span class="label">Latitude</span><span class="value" id="res-lat"></span></div>
+                    <div class="data-row"><span class="label">Longitude</span><span class="value" id="res-lon"></span></div>
+                </div>
+            </div>
+            
+            <!-- Fractal Hierarchy Architecture Map -->
+            <div class="card" style="margin-top: 20px;">
+                <h3 style="color: #58a6ff; margin-top: 0;">Cosmic Fractal Architecture</h3>
+                <div class="hierarchy">
+                    <ul style="border-left: none; padding-left: 0;">
+                        <li><span class="h-node">Life of Brahma</span><span class="h-val">= 100 Brahma Years</span><span class="h-sub">(311.04 Trillion Human Years)</span>
+                            <ul>
+                                <li><span class="h-node">Brahma Year</span><span class="h-val">= 360 Brahma Days</span><span class="h-sub">(3.11 Trillion Human Years)</span>
+                                    <ul>
+                                        <li><span class="h-node">Brahma Day (Ahoratra)</span><span class="h-val">= 2 Kalpas</span><span class="h-sub">(1 Day of Creation + 1 Night of Rest / 8.64 Billion Human Years)</span>
+                                            <ul>
+                                                <li><span class="h-node">Kalpa</span><span class="h-val">= 14 Manvantaras + 15 Sandhyas</span><span class="h-sub">(4.32 Billion Human Years)</span>
+                                                    <ul>
+                                                        <li><span class="h-node">Manvantara</span><span class="h-val">= 71 Maha Yugas</span><span class="h-sub">(306.72 Million Human Years)</span>
+                                                            <ul>
+                                                                <li><span class="h-node">Maha Yuga</span><span class="h-val">= 4 Yugas</span><span class="h-sub">(Satya, Treta, Dvapara, Kali / 4.32 Million Human Years)</span>
+                                                                    <ul>
+                                                                        <li><span class="h-node">Human Year</span><span class="h-val">= 2 Ayanas</span><span class="h-sub">(Uttarayana / Dakshinayana)</span>
+                                                                            <ul>
+                                                                                <li><span class="h-node" style="color: #f2cc60;">Current Ayana:</span><span class="h-val highlight" id="tree-ayana"></span></li>
+                                                                            </ul>
+                                                                        </li>
+                                                                    </ul>
+                                                                </li>
+                                                            </ul>
+                                                        </li>
+                                                    </ul>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const KALI_YUGA = 432000;
+        const DVAPARA_YUGA = 2 * KALI_YUGA;
+        const TRETA_YUGA = 3 * KALI_YUGA;
+        const SATYA_YUGA = 4 * KALI_YUGA;
+        
+        const MAHA_YUGA = 10 * KALI_YUGA;
+        const MANVANTARA = 71 * MAHA_YUGA;
+        const SANDHYA = SATYA_YUGA;
+        
+        const KALPA = (14 * MANVANTARA) + (15 * SANDHYA);
+        const AHORATRA = 2 * KALPA;
+        const MONTH = 30 * AHORATRA;
+        const YEAR = 12 * MONTH;
+
+        const KALPA_NAMES = [
+            "Śveta Varāha", "Nīlalohita", "Vāmadeva", "Rathantara", "Raurava", 
+            "Prāṇa", "Vṛhat", "Kandarpa", "Sadyoja", "Īśāna", "Dhyāna", 
+            "Sārasvata", "Udāna", "Garuḍa", "Kaurma", "Nārasiṁha", "Samādhi", 
+            "Āgneya", "Viṣṇuja", "Saura", "Soma", "Vaikuṇṭha", "Cintaka", 
+            "Ākūti", "Aghora", "Varāha", "Vairāja", "Gaurī", "Māheśvara", "Pitri"
+        ];
+        
+        const MANVANTARA_NAMES = [
+            "Svayambhuva", "Svarochisha", "Uttama", "Tamasa", "Raivata", "Chakshusha",
+            "Vaivasvata", "Savarni", "Daksha Savarni", "Brahma Savarni", 
+            "Dharma Savarni", "Rudra Savarni", "Deva Savarni", "Indra Savarni"
+        ];
+
+        const TITHIS = [
+            "Prathama", "Dwitiya", "Tritiya", "Chaturthi", "Panchami", "Shashthi", 
+            "Saptami", "Ashtami", "Navami", "Dashami", "Ekadashi", "Dvadashi", 
+            "Trayodashi", "Chaturdashi", "Purnima", "Prathama", "Dwitiya", 
+            "Tritiya", "Chaturthi", "Panchami", "Shashthi", "Saptami", "Ashtami", 
+            "Navami", "Dashami", "Ekadashi", "Dvadashi", "Trayodashi", "Chaturdashi", "Amavasya"
+        ];
+                       
+        const NAKSHATRAS = [
+            "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra", 
+            "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni", 
+            "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", 
+            "Anuradha", "Jyeshtha", "Mula", "Purva Ashadha", "Uttara Ashadha", 
+            "Shravana", "Dhanishta", "Shatabhisha", "Purva Bhadrapada", 
+            "Uttara Bhadrapada", "Revati"
+        ];
+
+        function calculateMacroTime(gregorianYear) {
+            let elapsed = 155521972949128 + (gregorianYear - 2026);
+            
+            let b_year = Math.floor(elapsed / YEAR) + 1;
+            let rem = elapsed % YEAR;
+            let b_month = Math.floor(rem / MONTH) + 1;
+            rem = rem % MONTH;
+            let b_day = Math.floor(rem / AHORATRA) + 1;
+            let rem_day = rem % AHORATRA;
+            
+            let is_daytime = rem_day < KALPA;
+            
+            document.getElementById('res-b-year').innerText = `${b_year} / 100`;
+            document.getElementById('res-b-month').innerText = `${b_month} / 12`;
+            document.getElementById('res-b-day').innerText = `${b_day} / 30`;
+            document.getElementById('res-elapsed-kalpa').innerText = rem_day.toLocaleString() + " yrs";
+            document.getElementById('res-elapsed-total').innerText = elapsed.toLocaleString() + " yrs";
+
+            if (is_daytime) {
+                document.getElementById('res-kalpa').innerText = KALPA_NAMES[b_day - 1];
+                let time_in_kalpa = rem_day - SANDHYA;
+                
+                let manvantara_cycle = MANVANTARA + SANDHYA;
+                let manvantara_idx = Math.floor(time_in_kalpa / manvantara_cycle);
+                let rem_manvantara = time_in_kalpa % manvantara_cycle;
+                
+                document.getElementById('res-manvantara').innerText = `${manvantara_idx + 1} (${MANVANTARA_NAMES[manvantara_idx]})`;
+                
+                let maha_yuga_num = Math.floor(rem_manvantara / MAHA_YUGA) + 1;
+                let rem_yuga = rem_manvantara % MAHA_YUGA;
+                
+                document.getElementById('res-mahayuga').innerText = `Cycle ${maha_yuga_num} of 71`;
+                
+                let age = "";
+                if (rem_yuga < SATYA_YUGA) age = "Satya Yuga";
+                else if (rem_yuga < (SATYA_YUGA + TRETA_YUGA)) age = "Treta Yuga";
+                else if (rem_yuga < (SATYA_YUGA + TRETA_YUGA + DVAPARA_YUGA)) age = "Dvapara Yuga";
+                else age = "Kali Yuga";
+                
+                document.getElementById('res-age').innerText = age;
+            }
+        }
+
+        function calculateMicroTime() {
+            let now = new Date();
+            // Meeus Algorithm approximation for pure JS Sidereal position
+            let d = (now.getTime() / 86400000) + 2440587.5 - 2451545.0; // Julian days since J2000
+            
+            // Approximate Sun Longitude
+            let g = (357.529 + 0.98560028 * d) % 360;
+            let q = (280.459 + 0.98564736 * d) % 360;
+            let l = (q + 1.915 * Math.sin(g * Math.PI/180) + 0.020 * Math.sin(2 * g * Math.PI/180)) % 360;
+            
+            // Approximate Moon Longitude
+            let lm = (218.316 + 13.17639648 * d) % 360;
+            let mm = (134.963 + 13.064993 * d) % 360;
+            let moonLon = (lm + 6.289 * Math.sin(mm * Math.PI/180)) % 360;
+
+            // Apply Lahiri Ayanamsa (~24.1 degrees in 2026)
+            let ayanamsa = 24.1 + (0.01396 * (now.getFullYear() - 2000));
+            
+            let sunSidereal = (l - ayanamsa + 360) % 360;
+            let moonSidereal = (moonLon - ayanamsa + 360) % 360;
+            
+            let diff = moonSidereal - sunSidereal;
+            if (diff < 0) diff += 360;
+            
+            let tithiIdx = Math.floor(diff / 12);
+            let tithiName = TITHIS[tithiIdx];
+            let paksha = tithiIdx < 15 ? "Shukla (Waxing)" : "Krishna (Waning)";
+            
+            let nakIdx = Math.floor(moonSidereal / (360/27));
+            let nakName = NAKSHATRAS[nakIdx];
+            
+            let ayana = (sunSidereal >= 270 || sunSidereal < 90) ? "Uttarayana (North)" : "Dakshinayana (South)";
+            
+            document.getElementById('res-tithi').innerText = tithiName;
+            document.getElementById('res-paksha').innerText = paksha;
+            document.getElementById('res-nakshatra').innerText = nakName;
+            document.getElementById('res-ayana').innerText = ayana;
+            document.getElementById('tree-ayana').innerText = ayana;
+            
+            document.getElementById('res-timestamp').innerText = `Snapshotted at: ${now.toISOString().replace('T', ' ').substring(0, 19)} UTC`;
+        }
+
+        async function validateDesha(query) {
+            let parts = query.split(',').map(s => s.trim());
+            if (parts.length >= 2 && parts[parts.length - 1].length === 2) {
+                query += ", USA";
+            }
+            
+            try {
+                let res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(query)}`);
+                let data = await res.json();
+                
+                if (data && data.length > 0) {
+                    let loc = data[0];
+                    let addressParts = loc.display_name.split(',');
+                    let shortName = `${addressParts[0].trim()}, ${addressParts[addressParts.length - 1].trim()}`;
+                    let countryCode = loc.address.country_code ? loc.address.country_code.toLowerCase() : '';
+                    
+                    let dweepa = "Unknown Dweepe";
+                    let varsha = "Unknown Varshe";
+                    
+                    if (['us', 'ca', 'mx'].includes(countryCode)) { dweepa = "Krauncha Dweepe"; varsha = "Ramanaka Varshe"; }
+                    else if (['gb', 'de', 'fr', 'it', 'es', 'nl', 'ie', 'ch'].includes(countryCode)) { dweepa = "Pushkara Dweepe"; varsha = "Ketumala Varshe"; }
+                    else if (['jp', 'cn', 'kr', 'kp', 'tw'].includes(countryCode)) { dweepa = "Jambu Dweepe"; varsha = "Bhadrasva Varshe"; }
+                    else if (['ru', 'mn'].includes(countryCode)) { dweepa = "Jambu Dweepe"; varsha = "Uttarakuru Varshe"; }
+                    else if (['au', 'nz'].includes(countryCode)) { dweepa = "Shalmali Dweepe"; varsha = "Surabhi Varshe"; }
+                    else if (['in', 'lk', 'np', 'bd', 'pk', 'bt'].includes(countryCode)) { dweepa = "Jambu Dweepe"; varsha = "Bharata Varshe"; }
+                    
+                    document.getElementById('loc-error').style.display = 'none';
+                    document.getElementById('res-dweepa').innerText = dweepa;
+                    document.getElementById('res-varsha').innerText = varsha;
+                    document.getElementById('res-display').innerText = shortName;
+                    document.getElementById('res-lat').innerText = parseFloat(loc.lat).toFixed(4) + "°";
+                    document.getElementById('res-lon').innerText = parseFloat(loc.lon).toFixed(4) + "°";
+                    return;
+                }
+            } catch (e) { console.error(e); }
+            
+            // Fallback
+            document.getElementById('loc-error').style.display = 'block';
+            document.getElementById('res-dweepa').innerText = "Krauncha Dweepe";
+            document.getElementById('res-varsha').innerText = "Ramanaka Varshe";
+            document.getElementById('res-display').innerText = "Ypsilanti, MI (Fallback)";
+            document.getElementById('res-lat').innerText = "42.2411°";
+            document.getElementById('res-lon').innerText = "-83.6129°";
+        }
+
+        document.getElementById('sankalpa-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            let btn = document.getElementById('submit-btn');
+            btn.innerText = "Calculating Cosmography...";
+            
+            let year = parseInt(document.getElementById('input-year').value);
+            let loc = document.getElementById('input-loc').value;
+            
+            calculateMacroTime(year);
+            calculateMicroTime();
+            await validateDesha(loc);
+            
+            document.getElementById('results-container').style.display = 'block';
+            btn.innerText = "Initialize Cosmic Coordinates";
+        });
+    </script>
+</body>
+</html>
